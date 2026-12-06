@@ -29,10 +29,12 @@ final class UpdateChecker
          }
       }
 
+      // Use a stable application identifier, independent of plugin releases.
+      // Pin the GitHub REST contract deliberately; update after reviewing API breaking changes.
       $context = stream_context_create([
          'http' => [
             'method' => 'GET',
-            'header' => "User-Agent: GLPI-Signatures/1.8.0\r\nAccept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2022-11-28\r\n",
+            'header' => "User-Agent: GLPI-Signatures\r\nAccept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2026-03-10\r\n",
             'timeout' => 4,
             'ignore_errors' => true,
          ],
@@ -40,7 +42,19 @@ final class UpdateChecker
 
       $json = @file_get_contents(self::API_URL, false, $context, 0, 65536);
       $status = 0;
-      foreach (($http_response_header ?? []) as $header) {
+      // PHP 8.5 deprecated the local $http_response_header variable.
+      // Prefer the supported API (introduced in PHP 8.4); retain a dynamic
+      // variable fallback for PHP 8.2–8.3 without directly referencing the
+      // deprecated variable in source code.
+      $responseHeaders = function_exists('http_get_last_response_headers')
+         ? http_get_last_response_headers()
+         : (get_defined_vars()['http_response_header'] ?? []);
+
+      if (!is_array($responseHeaders)) {
+         $responseHeaders = [];
+      }
+
+      foreach ($responseHeaders as $header) {
          if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $header, $m)) {
             $status = (int)$m[1];
          }

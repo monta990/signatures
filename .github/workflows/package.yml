@@ -1,61 +1,64 @@
 name: Signatures Package Validation
-
 on:
   push:
-    branches:
-      - main
-      - "ci/**"
-      - "test/**"
-      - "feature/**"
+    branches: [main, "ci/**", "test/**", "feature/**", "security/**"]
+    tags: ["*"]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: signatures-package-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     name: Build and inspect the GLPI installation ZIP
-
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
+      - name: Set up PHP metadata validation
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.5"
+          extensions: simplexml
+          coverage: none
       - name: Install ZIP tools
         run: |
           sudo apt-get update
           sudo apt-get install -y zip unzip
-
+      - name: Validate plugin release metadata
+        run: php .github/scripts/validate-plugin.php
+      - name: Require release tags to match the plugin version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          version="$(sed -nE "s/^[[:space:]]*define\\('PLUGIN_SIGNATURES_VERSION',[[:space:]]*'([^']+)'\\);[[:space:]]*$/\\1/p" setup.php | head -n 1)"
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$tag" != "$version" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match plugin version $version." >&2
+            exit 1
+          fi
       - name: Build production installation package
         run: bash .github/scripts/package.sh "$RUNNER_TEMP/signatures-dist"
-
       - name: Validate archive root and required runtime files
         run: |
           set -euo pipefail
           archive="$(find "$RUNNER_TEMP/signatures-dist" -maxdepth 1 -type f -name 'signatures-*.zip' -print -quit)"
           test -n "$archive"
           unzip -t "$archive"
-
           if unzip -Z1 "$archive" | grep -Evq '^signatures(/|$)'; then
             echo "The archive contains a path outside the signatures/ installation root." >&2
             exit 1
           fi
-
           if unzip -Z1 "$archive" | grep -Eq '^signatures/(\.git|\.github|tests|vendor|node_modules)(/|$)'; then
             echo "Development-only files leaked into the installation ZIP." >&2
             exit 1
           fi
-
           unzip -Z1 "$archive" | grep -qx 'signatures/setup.php'
           unzip -Z1 "$archive" | grep -qx 'signatures/plugin.xml'
           unzip -Z1 "$archive" | grep -qx 'signatures/src/Signature.php'
@@ -63,13 +66,42 @@ jobs:
           unzip -Z1 "$archive" | grep -qx 'signatures/public/js/signatures-config.js'
           unzip -Z1 "$archive" | grep -qx 'signatures/locales/es_MX.mo'
           unzip -Z1 "$archive" | grep -qx 'signatures/public/fonts/AvenirBlack.ttf'
-
       - name: Upload validated installation ZIP
-        # Only trusted pushes to main publish a reusable CI artifact.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signatures-installation-package
           path: ${{ runner.temp }}/signatures-dist/signatures-*.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+  publish-release-asset:
+    name: Publish permanent ZIP on GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download validated package artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name signatures-installation-package \
+            --dir "$RUNNER_TEMP/release"
+      - name: Publish or update the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="$tag"
+          archive="$RUNNER_TEMP/release/signatures-$version.zip"
+          test -f "$archive"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$archive" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$archive" --repo "$GITHUB_REPOSITORY" \
+              --title "Email Signatures $version" --generate-notes --verify-tag
+          fi

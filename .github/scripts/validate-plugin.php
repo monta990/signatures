@@ -111,27 +111,39 @@ if (!class_exists(SimpleXMLElement::class)) {
         }
 
         if ($version !== null) {
-            $foundVersion = false;
-            $compatibility = [];
+            $matchingReleases = [];
             foreach ($xml->versions->version as $release) {
-                if ((string) $release->num !== $version) {
-                    continue;
-                }
-
-                $foundVersion = true;
-                foreach ($release->compatibility as $supportedVersion) {
-                    $compatibility[] = (string) $supportedVersion;
+                if ((string) $release->num === $version) {
+                    $matchingReleases[] = $release;
                 }
             }
 
-            sort($compatibility);
-            $expectedCompatibility = ['~11.0', '~12.0'];
-            sort($expectedCompatibility);
+            if (count($xml->versions->version) !== 1) {
+                $errors[] = 'plugin.xml must contain only the latest plugin version.';
+            }
 
-            if (!$foundVersion) {
-                $errors[] = "plugin.xml has no release entry matching setup.php version {$version}.";
-            } elseif ($compatibility !== $expectedCompatibility) {
-                $errors[] = 'plugin.xml must retain the declared GLPI 11 and GLPI 12 compatibility entries.';
+            if (count($matchingReleases) !== 1) {
+                $errors[] = "plugin.xml must contain exactly one release entry matching setup.php version {$version}.";
+            } else {
+                $release = $matchingReleases[0];
+                $compatibility = [];
+                foreach ($release->compatibility as $supportedVersion) {
+                    $compatibility[] = (string) $supportedVersion;
+                }
+
+                sort($compatibility);
+                $expectedCompatibility = ['~11.0', '~12.0'];
+                sort($expectedCompatibility);
+
+                if ($compatibility !== $expectedCompatibility) {
+                    $errors[] = 'plugin.xml must retain the declared GLPI 11 and GLPI 12 compatibility entries.';
+                }
+
+                $expectedDownloadUrl = "https://github.com/monta990/signatures/releases/download/{$version}/signatures-{$version}.zip";
+                $actualDownloadUrl = trim((string) $release->download_url);
+                if ($actualDownloadUrl !== $expectedDownloadUrl) {
+                    $errors[] = "plugin.xml download_url must point to the versioned ZIP: {$expectedDownloadUrl}.";
+                }
             }
         }
     }

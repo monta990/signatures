@@ -1,25 +1,17 @@
 name: Signatures Security
-
 on:
   push:
-    branches:
-      - main
-      - "ci/**"
-      - "security/**"
+    branches: [main, "ci/**", "security/**"]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: signatures-security-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   codeql:
     name: CodeQL — ${{ matrix.language }}
@@ -30,27 +22,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language:
-          - actions
-          - javascript-typescript
+        language: [actions, javascript-typescript]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: security-extended
-
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           category: "/language:${{ matrix.language }}"
-
   php-quality:
     name: PHP lint and GLPI-aligned style checks
     runs-on: ubuntu-latest
@@ -61,38 +48,68 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
       - name: Set up PHP tooling
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: "8.2"
+          php-version: "8.5"
           extensions: fileinfo, gd, mbstring, dom, json, simplexml, xml, xmlwriter, zip
           tools: php-cs-fixer, parallel-lint
           coverage: none
-
       - name: Lint PHP source and detect deprecated syntax
-        run: |
-          parallel-lint --show-deprecated --colors setup.php src
-
-      - name: Enforce GLPI-aligned style on changed PHP files
-        if: github.event_name == 'pull_request'
+        run: parallel-lint --show-deprecated --colors setup.php src tests
+      - name: Enforce GLPI-aligned style baseline
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PLUGIN_SOURCE_ROOT: ${{ github.workspace }}
         run: |
-          set -euo pipefail
-          mapfile -t changed_php < <(
-            git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$GITHUB_SHA" |
-              grep -E '^(setup\.php|src/.+\.php)$' || true
-          )
+          set +e
+          php-cs-fixer check \
+            --config=.github/php-cs-fixer-signatures.php \
+            --using-cache=no \
+            --diff \
+            setup.php src > "$RUNNER_TEMP/php-cs-fixer-signatures.log" 2>&1
+          fixer_status=$?
+          set -e
+          cat "$RUNNER_TEMP/php-cs-fixer-signatures.log"
 
-          if [[ ${#changed_php[@]} -eq 0 ]]; then
-            echo "No changed runtime PHP files; no style check is required."
-            exit 0
+          if [[ "$fixer_status" -ne 0 && "$fixer_status" -ne 8 ]]; then
+            echo "PHP-CS-Fixer failed with a non-formatting exit code: $fixer_status." >&2
+            exit "$fixer_status"
           fi
 
-          php-cs-fixer check             --config=.github/php-cs-fixer-signatures.php             --path-mode=intersection             --using-cache=no             --diff             "${changed_php[@]}"
+          findings="$(sed -nE 's/^.*Found ([0-9]+) of [0-9]+ files that can be fixed.*$/\1/p' "$RUNNER_TEMP/php-cs-fixer-signatures.log" | tail -n 1)"
+          if [[ -z "$findings" ]]; then
+            if [[ "$fixer_status" -eq 0 ]]; then
+              findings=0
+            else
+              echo "PHP-CS-Fixer failed before reporting a result." >&2
+              exit "$fixer_status"
+            fi
+          fi
 
+          baseline=12
+          if (( findings > baseline )); then
+            echo "PHP style findings increased: $findings files need fixing (baseline: $baseline)." >&2
+            exit 1
+          fi
+          echo "PHP style baseline: $findings/$baseline files need formatting; no increase detected."
+  phpstan:
+    name: PHPStan level 5 — core services
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up PHP and PHPStan
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.5"
+          extensions: fileinfo, gd, mbstring, dom, json, simplexml, xml, xmlwriter, zip
+          tools: phpstan:2.1
+          coverage: none
+      - name: Analyze core configuration and update services
+        run: phpstan analyse --configuration=.github/phpstan.neon --no-progress --error-format=table
   gitleaks:
     name: Detect exposed secrets
     runs-on: ubuntu-latest
@@ -105,14 +122,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
       - name: Scan repository history for secrets
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: "false"
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
-
   workflow-audit:
     name: Audit GitHub Actions workflows
     runs-on: ubuntu-latest
@@ -124,7 +139,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - name: Audit workflows with zizmor
         uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
         with:

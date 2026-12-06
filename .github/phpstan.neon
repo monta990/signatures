@@ -1,0 +1,12 @@
+parameters:
+    level: 5
+    paths:
+        - %currentWorkingDirectory%/src/Config.php
+        - %currentWorkingDirectory%/src/Paths.php
+        - %currentWorkingDirectory%/src/Service/UpdateChecker.php
+    scanFiles:
+        - %currentWorkingDirectory%/src/Signature.php
+    bootstrapFiles:
+        - %currentWorkingDirectory%/.github/phpstan-glpi-bootstrap.php
+    tmpDir: /tmp/phpstan-signatures
+    treatPhpDocTypesAsCertain: false
