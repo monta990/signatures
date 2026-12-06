@@ -68,6 +68,14 @@ Each signature is rendered dynamically over a configurable PNG template using PH
 
 ---
 
+## Development quality gates
+
+GitHub Actions validates PHP syntax on PHP 8.2–8.6, runs focused regression and security tests on PHP 8.2, 8.5 and 8.6, checks localization catalogs and PSR-4 mappings, and runs CodeQL, Gitleaks, zizmor and PHPStan level 5 on the plugin's core configuration/update services.
+
+The installable ZIP is built and inspected for pull requests, pushes and manual runs. A matching semantic-version tag publishes the validated ZIP as a permanent GitHub Release asset.
+
+---
+
 ## Installation
 
 ### Via ZIP (recommended)
@@ -98,9 +106,8 @@ Then go to **Setup → Plugins**, install, and enable.
 1. Go to **Setup → Plugins**.
 2. Click **Disable** next to *Email Signatures*, then **Uninstall**.
 
-Uninstalling removes all `plugin_signatures` keys from `glpi_configs`.
-**PNG template files on disk are NOT deleted** — they remain in
-`plugins/signatures/templates/` and will be reused if the plugin is reinstalled.
+Uninstalling removes the `plugin_signatures` keys from `glpi_configs` and attempts to remove the plugin-owned data directory under `GLPI_PLUGIN_DOC_DIR/signatures/`.
+**Uploaded PNG templates and custom fonts are deleted on a best-effort basis.** Uninstall skips a symlinked data directory and ignores individual file-removal failures, so some files may remain. Check that directory and remove leftovers manually when deletion is required. The built-in fonts distributed with the plugin remain part of the plugin installation directory.
 
 ---
 

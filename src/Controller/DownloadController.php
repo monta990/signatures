@@ -56,7 +56,7 @@ final class DownloadController extends AbstractController
       $response->headers->set('Cache-Control', 'private, no-store');
       $response->setContentDisposition($preview ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT, $attachName, $attachName);
       if (!$preview) {
-         $response->headers->setCookie(new \Symfony\Component\HttpFoundation\Cookie('sig_download_done', '1', time() + 60, '/', null, !empty($_SERVER['HTTPS']), true, false, 'strict'));
+         $response->headers->setCookie(new \Symfony\Component\HttpFoundation\Cookie('sig_download_done', '1', time() + 60, '/', null, $request->isSecure(), true, false, 'strict'));
       }
       $response->deleteFileAfterSend(true);
       return $response;

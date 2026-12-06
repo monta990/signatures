@@ -6,6 +6,25 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.8.3] — 2026-12-06
+
+### Security and maintenance
+
+- Added CodeQL analysis for JavaScript/TypeScript and GitHub Actions, PHPStan level 5 for core configuration/update services, and focused regression/security tests for filename handling, email HTML escaping, font metadata, authorization contracts and CSRF form tokens.
+- PHP 8.6 is now a blocking validation target; PHP syntax and extension checks cover PHP 8.2–8.6.
+- PHP-CS-Fixer checks the complete runtime PHP tree against a documented legacy baseline of up to 12 fixable files; non-formatting tool failures remain blocking. Gitleaks and zizmor workflow auditing remain enabled.
+- Installation ZIPs are generated for pull requests, pushes and manual runs, with 30-day CI artifact retention. Matching semantic-version tags publish the validated ZIP as a permanent GitHub Release asset.
+- Corrected uninstall documentation to reflect removal of uploaded templates and custom fonts from the plugin-owned data directory.
+
+### Fixed
+
+- Replaced remaining imagedestroy() calls with unset() for PHP 8.6 compatibility.
+- Replaced the deprecated PHP 8.5 response-header variable with `http_get_last_response_headers()` on PHP 8.4+, retaining a `get_defined_vars()` fallback for PHP 8.2–8.3.
+- The download-completion cookie now uses Symfony Request's secure-connection detection, preserving correct behavior on local HTTP-only GLPI installations.
+- Removed the plugin release number from the update-checker User-Agent and pinned the current GitHub REST API version.
+
+---
+
 ## [1.8.2] — 2026-10-07
 
 ### Fixed

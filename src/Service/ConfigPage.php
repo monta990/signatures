@@ -180,7 +180,7 @@ if (isset($post['save'])) {
          return new \Symfony\Component\HttpFoundation\RedirectResponse($self . '?error=1');
       }
       $written = @imagepng($image, $dest);
-      imagedestroy($image);
+      unset($image);
       if (!$written) {
          if (is_file($dest)) {
             @unlink($dest);

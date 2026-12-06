@@ -309,7 +309,7 @@ class Signature {
             $qr_w = imagesx($qr);
             $qr_h = imagesy($qr);
             imagecopy($img, $qr, $p('qr_x', 560), $p('qr_y', 130), 0, 0, $qr_w, $qr_h);
-            imagedestroy($qr);
+            unset($qr);
          }
       }
 
