@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           version="$(sed -nE "s/^[[:space:]]*define\\('PLUGIN_SIGNATURES_VERSION',[[:space:]]*'([^']+)'\\);[[:space:]]*$/\\1/p" setup.php | head -n 1)"
           tag="$GITHUB_REF_NAME"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$tag" != "$version" ]]; then
+          if [[ ! "$version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ || "$tag" != "$version" ]]; then
             echo "Release tag $GITHUB_REF_NAME does not match plugin version $version." >&2
             exit 1
           fi
@@ -55,7 +55,7 @@ jobs:
             echo "The archive contains a path outside the signatures/ installation root." >&2
             exit 1
           fi
-          if unzip -Z1 "$archive" | grep -Eq '^signatures/(\.git|\.github|tests|vendor|node_modules)(/|$)'; then
+          if unzip -Z1 "$archive" | grep -Eq '^signatures/(\\.git|\\.github|tests|vendor|node_modules)(/|$)'; then
             echo "Development-only files leaked into the installation ZIP." >&2
             exit 1
           fi
@@ -66,12 +66,29 @@ jobs:
           unzip -Z1 "$archive" | grep -qx 'signatures/public/js/signatures-config.js'
           unzip -Z1 "$archive" | grep -qx 'signatures/locales/es_MX.mo'
           unzip -Z1 "$archive" | grep -qx 'signatures/public/fonts/AvenirBlack.ttf'
-      - name: Upload validated installation ZIP
+      - name: Prepare the direct downloadable artifact
+        run: |
+          set -euo pipefail
+          archive="$(find "$RUNNER_TEMP/signatures-dist" -maxdepth 1 -type f -name 'signatures-*.zip' -print -quit)"
+          test -n "$archive"
+          staging="$RUNNER_TEMP/signatures-artifact"
+          mkdir -p "$staging"
+          unzip -q "$archive" -d "$staging"
+          # upload-artifact creates the downloadable ZIP. Upload the plugin directory,
+          # not the installation ZIP, so the downloaded artifact is the final package.
+          test -f "$staging/signatures/setup.php"
+          test -f "$staging/signatures/plugin.xml"
+          if find "$staging" -type f -name '*.zip' -print -quit | grep -q .; then
+            echo "Nested ZIP files are not allowed in the downloadable artifact." >&2
+            exit 1
+          fi
+      - name: Upload final installation ZIP (no nested ZIP)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: signatures-installation-package
-          path: ${{ runner.temp }}/signatures-dist/signatures-*.zip
+          name: signatures-1.8.3
+          path: ${{ runner.temp }}/signatures-artifact/signatures/
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 30
   publish-release-asset:
     name: Publish permanent ZIP on GitHub Release
@@ -87,21 +104,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/release"
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name signatures-installation-package \
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \\
+            --name "signatures-$GITHUB_REF_NAME" \\
             --dir "$RUNNER_TEMP/release"
+      - name: Create the final versioned ZIP from artifact contents
+        run: |
+          set -euo pipefail
+          test -d "$RUNNER_TEMP/release"
+          test -f "$RUNNER_TEMP/release/setup.php"
+          test -f "$RUNNER_TEMP/release/plugin.xml"
+          if find "$RUNNER_TEMP/release" -type f -name '*.zip' -print -quit | grep -q .; then
+            echo "Unexpected nested ZIP in downloaded artifact." >&2
+            exit 1
+          fi
+          (
+            cd "$RUNNER_TEMP/release"
+            zip -qr "$RUNNER_TEMP/signatures-$GITHUB_REF_NAME.zip" signatures
+          )
       - name: Publish or update the release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          version="$tag"
-          archive="$RUNNER_TEMP/release/signatures-$version.zip"
+          archive="$RUNNER_TEMP/signatures-$tag.zip"
           test -f "$archive"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "$archive" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$tag" "$archive" --repo "$GITHUB_REPOSITORY" \
-              --title "Email Signatures $version" --generate-notes --verify-tag
+            gh release create "$tag" "$archive" --repo "$GITHUB_REPOSITORY" \\
+              --title "Email Signatures $tag" --generate-notes --verify-tag
           fi
