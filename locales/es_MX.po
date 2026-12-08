@@ -601,3 +601,9 @@ msgstr "No se pudo guardar la fuente subida."
 
 msgid "Delete?"
 msgstr "¿Eliminar?"
+
+msgid "Check for plugin updates"
+msgstr "Buscar actualizaciones del complemento"
+
+msgid "When enabled, the plugin contacts api.github.com at most once every six hours. Disable this option to prevent outbound update checks."
+msgstr "Cuando está activada, el complemento consulta api.github.com como máximo cada seis horas. Desactiva esta opción para impedir las consultas de actualización salientes."

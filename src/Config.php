@@ -65,6 +65,10 @@ class Config {
     * is temporarily unavailable.
     */
    public static function getLatestReleaseVersion(): ?string {
+      if ((string)self::get('check_for_updates', '1') !== '1') {
+         return null;
+      }
+
       return UpdateChecker::latest();
    }
 

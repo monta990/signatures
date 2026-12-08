@@ -377,22 +377,45 @@
          target.focus();
       });
 
-      // ── Template file preview ──────────────────────────────────────────────
-      window.preview = function (input, imgId, wrapId) {
-         const file = input.files[0];
+      // ── Template file preview (CSP-safe delegated listener) ────────────────
+      document.addEventListener('change', e => {
+         const input = e.target instanceof Element
+            ? e.target.closest('[data-sig-preview-target]')
+            : null;
+         if (!(input instanceof HTMLInputElement)) return;
+
+         const file = input.files?.[0];
          if (!file) return;
          if (file.type !== 'image/png') {
-            alert(I18N.onlyPng);
+            window.alert(I18N.onlyPng || 'Only PNG files are allowed');
             input.value = '';
             return;
          }
-         const reader  = new FileReader();
-         reader.onload = e => {
-            document.getElementById(imgId).src = e.target.result;
-            document.getElementById(wrapId).classList.remove('d-none');
-         };
+
+         const preview = document.getElementById(input.dataset.sigPreviewTarget || '');
+         const wrap = document.getElementById(input.dataset.sigPreviewWrap || '');
+         if (!preview || !wrap) return;
+
+         const reader = new FileReader();
+         reader.addEventListener('load', () => {
+            if (typeof reader.result !== 'string') return;
+            preview.src = reader.result;
+            wrap.classList.remove('d-none');
+         }, { once: true });
          reader.readAsDataURL(file);
-      };
+      });
+
+      // ── Numeric-only settings (server validation remains authoritative) ────
+      document.addEventListener('input', e => {
+         const input = e.target instanceof Element
+            ? e.target.closest('[data-sig-digits-only]')
+            : null;
+         if (!(input instanceof HTMLInputElement)) return;
+
+         const maxLength = Number.parseInt(input.dataset.sigDigitsOnly || '0', 10);
+         const digits = input.value.replace(/[^0-9]/g, '');
+         input.value = maxLength > 0 ? digits.slice(0, maxLength) : digits;
+      });
 
       // ── Delete-template / delete-font post buttons (replaces nested forms) ──
       document.addEventListener('click', e => {

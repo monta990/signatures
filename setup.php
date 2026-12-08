@@ -7,7 +7,7 @@ if (!defined('GLPI_ROOT')) {
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Signatures\UserTab;
 
-define('PLUGIN_SIGNATURES_VERSION', '1.8.3');
+define('PLUGIN_SIGNATURES_VERSION', '1.8.4');
 define('PLUGIN_SIGNATURES_MIN_GLPI', '11.0');
 define('PLUGIN_SIGNATURES_MAX_GLPI', '12.99');
 
@@ -30,6 +30,7 @@ function plugin_version_signatures(): array {
       'author'       => 'Edwin Elias Alvarez',
       'license'      => 'GPLv3+',
       'homepage'     => 'https://github.com/monta990/signatures',
+      'csp_compliant' => true,
       'minphpversion' => '8.2',
       'requirements' => [
          'glpi' => [
@@ -54,6 +55,7 @@ function plugin_signatures_getDefaults(): array {
       'snapchat_page'           => '',
       'tiktok_page'             => '',
       'whatsapp_country_code'   => '52',
+      'check_for_updates'       => 1,
       'email_subject'           => '',
       'email_body'              => '',
       'email_footer'            => '',

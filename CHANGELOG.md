@@ -1,5 +1,23 @@
 # Changelog — Email Signatures
 
+## [1.8.4] — 2026-12-08
+
+### Security and compatibility
+
+- Remove the three inline configuration-page event handlers and replace them with delegated listeners in `public/js/signatures-config.js`; remove the global `window.preview` function.
+- Declare GLPI Content Security Policy compatibility after scanning production PHP, Twig and JavaScript for inline event handlers, `javascript:` URLs, nonce-less script tags and deprecated GLPI APIs that generate handlers.
+- Normalize the WhatsApp country calling code on the server and cap it to the five digits accepted by the configuration field.
+- Add an administrator-controlled option to disable outbound GitHub release checks; when disabled, the shared configuration service returns before invoking `UpdateChecker`.
+- Cache failed and invalid release-check attempts for six hours as well as successful responses, retaining the last known valid version during GitHub outages and using a negative cache before the first successful check.
+- Verify `UserTab` override signatures against upstream GLPI 11 and GLPI 12 `CommonGLPI` implementations and add a PHP compatibility contract test.
+
+### Validation
+
+- Add automated CSP source scanning and regression tests for CSP declarations, event-handler removal, country-code normalization, update-check opt-out and failed-check backoff.
+
+---
+
+
 All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 Versioning follows [Semantic Versioning](https://semver.org/).

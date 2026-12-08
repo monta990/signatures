@@ -566,3 +566,9 @@ msgstr ""
 
 msgid "Delete?"
 msgstr ""
+
+msgid "Check for plugin updates"
+msgstr ""
+
+msgid "When enabled, the plugin contacts api.github.com at most once every six hours. Disable this option to prevent outbound update checks."
+msgstr ""
