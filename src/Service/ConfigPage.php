@@ -17,6 +17,20 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class ConfigPage
 {
+   /**
+    * Normalize the WhatsApp country calling code independently of browser behavior.
+    * The five-digit cap matches the configuration field and prevents oversized values.
+    */
+   public static function normalizeWhatsAppCountryCode(mixed $value): string
+   {
+      if (!is_scalar($value)) {
+         return '';
+      }
+
+      $digits = preg_replace('/[^0-9]/', '', trim((string)$value));
+      return is_string($digits) ? substr($digits, 0, 5) : '';
+   }
+
    public function handle(Request $request): Response
    {
       // Keep the service safe even if it is ever invoked outside the controller.
@@ -110,6 +124,10 @@ if (isset($post['delete_font'])) {
 
 if (isset($post['save'])) {
 
+   GLPIConfig::setConfigurationValues('plugin_signatures', [
+      'check_for_updates' => (($post['check_for_updates'] ?? '') === '1') ? '1' : '0',
+   ]);
+
    if (isset($post['facebook_page'])) {
       GLPIConfig::setConfigurationValues(
          'plugin_signatures',
@@ -126,7 +144,7 @@ if (isset($post['save'])) {
    if (isset($post['whatsapp_country_code'])) {
       GLPIConfig::setConfigurationValues(
          'plugin_signatures',
-         ['whatsapp_country_code' => preg_replace('/[^0-9]/', '', trim($post['whatsapp_country_code']))]
+         ['whatsapp_country_code' => self::normalizeWhatsAppCountryCode($post['whatsapp_country_code'])]
       );
    }
 
@@ -291,6 +309,7 @@ $instagramPage = $config['instagram_page']       ?? '';
 $snapchatPage  = $config['snapchat_page']        ?? '';
 $tiktokPage    = $config['tiktok_page']          ?? '';
 $countryCode   = $config['whatsapp_country_code'] ?? '';
+$checkForUpdates = (string)($config['check_for_updates'] ?? '1') === '1';
 $emailSubject  = $config['email_subject']        ?? '';
 $emailBody     = $config['email_body']           ?? '';
 $emailFooter   = $config['email_footer']         ?? '';
@@ -506,6 +525,7 @@ Html::header(__('Email Signature', 'signatures'), $self, 'config', 'plugins');
       'snapchat_page'    => $snapchatPage,
       'tiktok_page'      => $tiktokPage,
       'country_code'     => $countryCode,
+      'check_for_updates' => $checkForUpdates,
 
       // Email
       'email_subject'    => $emailSubject,

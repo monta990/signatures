@@ -40,6 +40,14 @@ jobs:
         run: php .github/scripts/check-psr4.php src 'GlpiPlugin\Signatures'
       - name: Run focused regression and security tests
         run: php -d error_reporting=E_ALL tests/run.php
+      - name: Scan production runtime for GLPI CSP violations
+        run: php .github/scripts/check-csp-compliance.php
+      - name: Test CSP, outbound update-check opt-out and country-code validation
+        run: php -d error_reporting=E_ALL tests/security-regressions.php
+      - name: Test six-hour backoff for failed update checks
+        run: php -d error_reporting=E_ALL tests/update-checker-backoff.php
+      - name: Verify GLPI 11 and GLPI 12 CommonGLPI tab contracts
+        run: php -d error_reporting=E_ALL tests/compatibility-glpi-tabs.php
       - name: Check first-party JavaScript syntax
         run: |
           set -euo pipefail

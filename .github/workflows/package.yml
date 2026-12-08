@@ -30,7 +30,13 @@ jobs:
       - name: Install ZIP tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip
+          sudo apt-get install -y zip unzip gettext
+      - name: Compile gettext catalogs for the installation package
+        run: |
+          set -euo pipefail
+          for po in locales/*.po; do
+            msgfmt --check --check-format -o "$(dirname "$po")/$(basename "$po" .po).mo" "$po"
+          done
       - name: Validate plugin release metadata
         run: php .github/scripts/validate-plugin.php
       - name: Read plugin version for the artifact name

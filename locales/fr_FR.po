@@ -605,3 +605,9 @@ msgstr "Impossible d’enregistrer la police téléversée."
 
 msgid "Delete?"
 msgstr "Supprimer ?"
+
+msgid "Check for plugin updates"
+msgstr "Vérifier les mises à jour du plugin"
+
+msgid "When enabled, the plugin contacts api.github.com at most once every six hours. Disable this option to prevent outbound update checks."
+msgstr "Lorsqu'elle est activée, l'extension contacte api.github.com au maximum toutes les six heures. Désactivez cette option pour empêcher les vérifications de mises à jour sortantes."

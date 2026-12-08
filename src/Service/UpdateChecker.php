@@ -10,7 +10,16 @@ final class UpdateChecker
    private const CACHE_TTL = 21600;
    private const API_URL = 'https://api.github.com/repos/monta990/signatures/releases/latest';
 
-   public static function latest(): ?string
+   /**
+    * Returns the latest stable release version.
+    *
+    * Both successful and failed attempts are cached for six hours. A valid
+    * previous version is retained and returned if GitHub is unavailable.
+    *
+    * @param callable(): array{body: string|false, status: int}|null $request
+    *        Optional internal request seam used by deterministic regression tests.
+    */
+   public static function latest(?callable $request = null): ?string
    {
       $cacheDir = Paths::cacheDir();
       $cache = $cacheDir . '/release_cache.json';
@@ -18,17 +27,70 @@ final class UpdateChecker
 
       if (is_file($cache) && is_readable($cache)) {
          $cached = json_decode((string)@file_get_contents($cache), true);
-         if (is_array($cached) && !empty($cached['version'])) {
-            $candidate = (string)$cached['version'];
-            if (preg_match('/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/', $candidate)) {
+         if (is_array($cached)) {
+            $candidate = $cached['version'] ?? null;
+            if (
+               is_string($candidate)
+               && preg_match('/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/', $candidate) === 1
+            ) {
                $staleVersion = $candidate;
-               if (!empty($cached['checked_at']) && (time() - (int)$cached['checked_at']) < self::CACHE_TTL) {
-                  return $candidate;
-               }
+            }
+
+            // checked_at represents the last attempt, not only the last success.
+            // A null version is a negative cache entry for the initial failure case.
+            $checkedAt = isset($cached['checked_at']) && is_numeric($cached['checked_at'])
+               ? (int)$cached['checked_at']
+               : 0;
+            $cacheAge = time() - $checkedAt;
+            if ($checkedAt > 0 && $cacheAge >= 0 && $cacheAge < self::CACHE_TTL) {
+               return $staleVersion;
             }
          }
       }
 
+      try {
+         $response = $request !== null ? $request() : self::requestGithub();
+      } catch (\Throwable) {
+         $response = ['body' => false, 'status' => 0];
+      }
+
+      $json = $response['body'] ?? false;
+      $status = $response['status'] ?? 0;
+
+      if (!is_string($json) || $status !== 200) {
+         self::storeCache($cacheDir, $cache, $staleVersion);
+         return $staleVersion;
+      }
+
+      $data = json_decode($json, true);
+      if (
+         !is_array($data)
+         || !isset($data['tag_name'])
+         || !is_string($data['tag_name'])
+         || trim($data['tag_name']) === ''
+         || !empty($data['draft'])
+         || !empty($data['prerelease'])
+      ) {
+         self::storeCache($cacheDir, $cache, $staleVersion);
+         return $staleVersion;
+      }
+
+      $version = preg_replace('/^[vV]/', '', trim($data['tag_name']));
+      if (!is_string($version) || preg_match('/^\d+\.\d+\.\d+$/', $version) !== 1) {
+         self::storeCache($cacheDir, $cache, $staleVersion);
+         return $staleVersion;
+      }
+
+      self::storeCache($cacheDir, $cache, $version);
+
+      return $version;
+   }
+
+   /**
+    * @return array{body: string|false, status: int}
+    */
+   private static function requestGithub(): array
+   {
       // Use a stable application identifier, independent of plugin releases.
       // Pin the GitHub REST contract deliberately; update after reviewing API breaking changes.
       $context = stream_context_create([
@@ -42,6 +104,7 @@ final class UpdateChecker
 
       $json = @file_get_contents(self::API_URL, false, $context, 0, 65536);
       $status = 0;
+
       // PHP 8.5 deprecated the local $http_response_header variable.
       // Prefer the supported API (introduced in PHP 8.4); retain a dynamic
       // variable fallback for PHP 8.2–8.3 without directly referencing the
@@ -55,27 +118,21 @@ final class UpdateChecker
       }
 
       foreach ($responseHeaders as $header) {
-         if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $header, $m)) {
-            $status = (int)$m[1];
+         if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $header, $matches) === 1) {
+            $status = (int)$matches[1];
          }
       }
 
-      if ($json === false || $status !== 200) {
-         return $staleVersion;
-      }
+      return [
+         'body' => $json,
+         'status' => $status,
+      ];
+   }
 
-      $data = json_decode($json, true);
-      if (!is_array($data) || empty($data['tag_name']) || !empty($data['draft']) || !empty($data['prerelease'])) {
-         return $staleVersion;
-      }
-
-      $version = preg_replace('/^[vV]/', '', trim((string)$data['tag_name']));
-      if (!is_string($version) || !preg_match('/^\d+\.\d+\.\d+$/', $version)) {
-         return $staleVersion;
-      }
-
+   private static function storeCache(string $cacheDir, string $cache, ?string $version): void
+   {
       if (!is_dir($cacheDir) && !@mkdir($cacheDir, 0750, true) && !is_dir($cacheDir)) {
-         return $version;
+         return;
       }
 
       $payload = json_encode([
@@ -83,16 +140,21 @@ final class UpdateChecker
          'version' => $version,
       ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-      if (is_string($payload)) {
-         $tmp = $cache . '.' . bin2hex(random_bytes(6)) . '.tmp';
-         if (@file_put_contents($tmp, $payload, LOCK_EX) !== false) {
-            @chmod($tmp, 0640);
-            if (!@rename($tmp, $cache)) {
-               @unlink($tmp);
-            }
-         }
+      if (!is_string($payload)) {
+         return;
       }
 
-      return $version;
+      try {
+         $tmp = $cache . '.' . bin2hex(random_bytes(6)) . '.tmp';
+      } catch (\Throwable) {
+         return;
+      }
+
+      if (@file_put_contents($tmp, $payload, LOCK_EX) !== false) {
+         @chmod($tmp, 0640);
+         if (!@rename($tmp, $cache)) {
+            @unlink($tmp);
+         }
+      }
    }
 }

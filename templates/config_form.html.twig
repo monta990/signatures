@@ -2,7 +2,7 @@
   Config form — Email Signature plugin
   vars: self, active_tab, csrf_token, test_csrf_token, test_url,
         facebook_page, x_page, linkedin_page, instagram_page, snapchat_page, tiktok_page,
-        country_code, email_subject, email_body, email_footer,
+        country_code, check_for_updates, email_subject, email_body, email_footer,
         mail_ok, has_email_config, btn_tooltip,
         hasbase1, hasbase2, base1_url, base2_url, cache_bust1, cache_bust2, csrf1, csrf2,
         fields_b1, fields_b2, font_black_url, font_roman_url,
@@ -303,9 +303,22 @@
                        value="{{ country_code }}"
                        placeholder="{{ __('Ex: 1', 'signatures') }}"
                        maxlength="5" inputmode="numeric" pattern="[0-9]*"
-                       oninput='this.value=this.value.replace(/[^0-9]/g,"")'>
+                       data-sig-digits-only="5">
                 <div class="form-text">
                   {{ __('Numeric country code only, no + or spaces. Ex: 1 (USA), used to generate the WhatsApp link in the QR code.', 'signatures') }}
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-check mt-2">
+                  <input class="form-check-input" type="checkbox"
+                         id="sig-check-for-updates" name="check_for_updates" value="1"
+                         {{ check_for_updates ? 'checked' : '' }}>
+                  <label class="form-check-label fw-bold" for="sig-check-for-updates">
+                    {{ __('Check for plugin updates', 'signatures') }}
+                  </label>
+                </div>
+                <div class="form-text">
+                  {{ __('When enabled, the plugin contacts api.github.com at most once every six hours. Disable this option to prevent outbound update checks.', 'signatures') }}
                 </div>
               </div>
 </div>
@@ -489,7 +502,7 @@
 
             <label class="fw-bold" for="sig-base1-file">{{ __('Upload new', 'signatures') }}</label>
             <input type="file" name="base1" id="sig-base1-file" class="form-control" accept="image/png"
-                   onchange='preview(this,"new-base1-preview","wrap1")'>
+                   data-sig-preview-target="new-base1-preview" data-sig-preview-wrap="wrap1">
             <div class="form-text">
               {{ __('PNG only · Max. 300 KB · Recommended dimensions: 650×250 px', 'signatures') }}
             </div>
@@ -527,7 +540,7 @@
 
             <label class="fw-bold" for="sig-base2-file">{{ __('Upload new', 'signatures') }}</label>
             <input type="file" name="base2" id="sig-base2-file" class="form-control" accept="image/png"
-                   onchange='preview(this,"new-base2-preview","wrap2")'>
+                   data-sig-preview-target="new-base2-preview" data-sig-preview-wrap="wrap2">
             <div class="form-text">
               {{ __('PNG only · Max. 300 KB · Recommended dimensions: 650×250 px', 'signatures') }}
             </div>

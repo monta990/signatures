@@ -42,6 +42,8 @@ Each signature is rendered dynamically over a configurable PNG template using PH
 | **Font size per field** | Number input per field in the editor table; overlay updates live. |
 | **Clickable variable badges** | `{nombre}`, `{empresa}`, `{fecha}` insert at the cursor in the last focused email field. |
 | **Unsaved changes indicator** | Orange dot on the Positions tab + warning banner when positions are changed but not yet saved. |
+| **CSP-ready configuration UI** | Preview and numeric-field behavior use external JavaScript listeners instead of inline event handlers. |
+| **Update-check opt-out** | Administrators can disable the GitHub release check. Successes and failures are both cached for six hours. |
 | **Upload validation** | Only PNG files up to 300 KB are accepted (hard limit). Recommended dimensions are 650×250 px, shown as a hint below the file input. |
 | **Incomplete config badge** | Orange `!` badge on the user profile tab when the relevant template is missing or email is not configured. |
 | **Independent delete forms** | Delete-template buttons use their own `<form>` with dedicated CSRF tokens, decoupled from the main config form. |
@@ -67,6 +69,14 @@ Each signature is rendered dynamically over a configurable PNG template using PH
 | Outgoing mail server | GLPI → Setup → Notifications — required only for email delivery |
 
 ---
+
+## CSP compatibility and update checks
+
+The plugin uses external JavaScript listeners for configuration-page interactions and declares GLPI Content Security Policy compatibility. Its JavaScript files are registered through GLPI's `add_javascript` hook, so GLPI adds the page nonce automatically. No inline JavaScript event attributes, nonce-less script blocks or `javascript:` URLs are used in the production runtime.
+
+Administrators can control the GitHub release check in **Setup → Plugins → Email Signatures → General settings**. The check is enabled by default. Both successful responses and failures (including invalid responses) are cached for six hours, so a GitHub outage does not add a four-second timeout to every configuration-page load. If a previous valid release version exists, it remains available during the backoff; before the first successful check, a negative cache entry prevents repeated attempts. Turning the option off prevents calls to `api.github.com`; signature generation, download and email continue to work.
+
+The WhatsApp country calling code is normalized on the server as well as in the browser. Only digits are stored, with a maximum of five digits.
 
 ## Development quality gates
 
