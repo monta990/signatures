@@ -6,8 +6,7 @@ namespace GlpiPlugin\Signatures;
 use CommonGLPI;
 use User;
 use Html;
-use Session;
-use GlpiPlugin\\Signatures\\Service\\CsrfToken;
+use GlpiPlugin\Signatures\Service\CsrfToken;
 
 class UserTab extends CommonGLPI {
 
