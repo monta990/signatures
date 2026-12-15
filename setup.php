@@ -7,7 +7,7 @@ if (!defined('GLPI_ROOT')) {
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Signatures\UserTab;
 
-define('PLUGIN_SIGNATURES_VERSION', '1.8.4');
+define('PLUGIN_SIGNATURES_VERSION', '1.8.5');
 define('PLUGIN_SIGNATURES_MIN_GLPI', '11.0');
 define('PLUGIN_SIGNATURES_MAX_GLPI', '13.99');
 
