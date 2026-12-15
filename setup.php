@@ -9,7 +9,7 @@ use GlpiPlugin\Signatures\UserTab;
 
 define('PLUGIN_SIGNATURES_VERSION', '1.8.4');
 define('PLUGIN_SIGNATURES_MIN_GLPI', '11.0');
-define('PLUGIN_SIGNATURES_MAX_GLPI', '12.99');
+define('PLUGIN_SIGNATURES_MAX_GLPI', '13.99');
 
 function plugin_init_signatures(): void {
    global $PLUGIN_HOOKS;
