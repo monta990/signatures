@@ -97,11 +97,11 @@ $assert(
 $userTabSource = file_get_contents(dirname(__DIR__) . '/src/UserTab.php');
 $legacyTokenProvider = static fn (): string => 'glpi11-test-token';
 $assert(
-    \\GlpiPlugin\\Signatures\\Service\\CsrfToken::forVersion('11.0.0', $legacyTokenProvider) === 'glpi11-test-token',
+    \GlpiPlugin\Signatures\Service\CsrfToken::forVersion('11.0.0', $legacyTokenProvider) === 'glpi11-test-token',
     'GLPI 11 receives the legacy CSRF token from the provider'
 );
 $assert(
-    \\GlpiPlugin\\Signatures\\Service\\CsrfToken::forVersion(
+    \GlpiPlugin\Signatures\Service\CsrfToken::forVersion(
         '12.0.0',
         static function (): string {
             throw new RuntimeException('Legacy CSRF API must not be called on GLPI 12');
@@ -110,7 +110,7 @@ $assert(
     'GLPI 12 never invokes the legacy CSRF token provider'
 );
 $assert(
-    \\GlpiPlugin\\Signatures\\Service\\CsrfToken::forVersion(
+    \GlpiPlugin\Signatures\Service\CsrfToken::forVersion(
         '13.0.0',
         static function (): string {
             throw new RuntimeException('Legacy CSRF API must not be called on GLPI 13');
