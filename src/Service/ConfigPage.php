@@ -11,7 +11,7 @@ use Entity;
 use User;
 use Config as GLPIConfig;
 use Session;
-use GlpiPlugin\\Signatures\\Service\\CsrfToken;
+use GlpiPlugin\Signatures\Service\CsrfToken;
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -463,7 +463,7 @@ $currentBody  = $config['font_body'] ?? '';
 
 $fontDeleteTokens = [];
 foreach (array_keys($userFontsMap) as $fname) {
-   $fontDeleteTokens[$fname] = self::csrfToken();
+   $fontDeleteTokens[$fname] = CsrfToken::get();
 }
 
 // Defaults for JS reset
@@ -510,7 +510,7 @@ Html::header(__('Email Signature', 'signatures'), $self, 'config', 'plugins');
       // Form meta
       'self'             => $self,
       'active_tab'       => $activeTab,
-      'csrf_token'       => self::csrfToken(),
+      'csrf_token'       => CsrfToken::get(),
       'test_csrf_token'  => $_testCsrfToken,
       'test_url'         => $_testUrl,
       'current_plugin_version' => $currentPluginVersion,
@@ -547,8 +547,8 @@ Html::header(__('Email Signature', 'signatures'), $self, 'config', 'plugins');
       'raw_base2_url'    => $hasbase2 ? \GlpiPlugin\Signatures\Paths::base2Url() : '',
       'cache_bust1'      => $hasbase1 ? filemtime($base1File) : 0,
       'cache_bust2'      => $hasbase2 ? filemtime($base2File) : 0,
-      'csrf1'            => $hasbase1 ? self::csrfToken() : '',
-      'csrf2'            => $hasbase2 ? self::csrfToken() : '',
+      'csrf1'            => $hasbase1 ? CsrfToken::get() : '',
+      'csrf2'            => $hasbase2 ? CsrfToken::get() : '',
 
       // Position editor
       'fields_b1'        => $formatFields($_fieldsB1, 'b1', $_c),
