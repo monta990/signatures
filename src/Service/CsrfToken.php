@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace GlpiPlugin\\Signatures\\Service;
+namespace GlpiPlugin\Signatures\Service;
 
 use Session;
 
