@@ -94,9 +94,17 @@ $assert(
     'Email send route remains authenticated and POST-only'
 );
 $assert(
-    is_string($userTemplate) && str_contains($userTemplate, 'name="_glpi_csrf_token"')
-        && is_string($configTemplate) && str_contains($configTemplate, 'name="_glpi_csrf_token"'),
-    'User and configuration forms retain GLPI CSRF tokens'
+    is_string($userTemplate) && str_contains($userTemplate, 'csrf_token is not empty')
+        && is_string($configTemplate) && str_contains($configTemplate, 'csrf_token is not empty')
+        && str_contains($configSource, "version_compare(GLPI_VERSION, '12.0.0', '<')")
+        && substr_count($configSource, 'Session::getNewCSRFToken()') === 1,
+    'Legacy CSRF tokens are generated only by the GLPI 11 compatibility branch'
 );
 
+$configurationJavascript = file_get_contents(dirname(__DIR__) . '/public/js/signatures-config.js');
+$assert(
+    is_string($configurationJavascript)
+        && str_contains($configurationJavascript, 'if (btn.dataset.sigPostCsrf)'),
+    'Delete actions add a legacy CSRF token only when one is supplied by GLPI 11'
+);
 fwrite(STDOUT, sprintf("\n%d focused regression and security checks passed.\n", $checks));

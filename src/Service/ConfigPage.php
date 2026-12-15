@@ -18,6 +18,16 @@ use Symfony\Component\HttpFoundation\Response;
 final class ConfigPage
 {
    /**
+    * GLPI 11 requires the legacy form token. GLPI 12+ handles CSRF in the framework.
+    */
+   private static function csrfToken(): string
+   {
+      return version_compare(GLPI_VERSION, '12.0.0', '<')
+         ? Session::getNewCSRFToken()
+         : '';
+   }
+
+   /**
     * Normalize the WhatsApp country calling code independently of browser behavior.
     * The five-digit cap matches the configuration field and prevents oversized values.
     */
@@ -328,7 +338,7 @@ if (!$_mailOk) {
 } else {
    $_btnTooltip = __('Send a test email to your registered GLPI address', 'signatures');
 }
-$_testCsrfToken = Session::getNewCSRFToken();
+$_testCsrfToken = self::csrfToken();
 
 // Position editor: admin user data for sample text
 $_adminId   = (int)Session::getLoginUserID();
@@ -462,7 +472,7 @@ $currentBody  = $config['font_body'] ?? '';
 
 $fontDeleteTokens = [];
 foreach (array_keys($userFontsMap) as $fname) {
-   $fontDeleteTokens[$fname] = Session::getNewCSRFToken();
+   $fontDeleteTokens[$fname] = self::csrfToken();
 }
 
 // Defaults for JS reset
@@ -509,7 +519,7 @@ Html::header(__('Email Signature', 'signatures'), $self, 'config', 'plugins');
       // Form meta
       'self'             => $self,
       'active_tab'       => $activeTab,
-      'csrf_token'       => Session::getNewCSRFToken(),
+      'csrf_token'       => self::csrfToken(),
       'test_csrf_token'  => $_testCsrfToken,
       'test_url'         => $_testUrl,
       'current_plugin_version' => $currentPluginVersion,
@@ -546,8 +556,8 @@ Html::header(__('Email Signature', 'signatures'), $self, 'config', 'plugins');
       'raw_base2_url'    => $hasbase2 ? \GlpiPlugin\Signatures\Paths::base2Url() : '',
       'cache_bust1'      => $hasbase1 ? filemtime($base1File) : 0,
       'cache_bust2'      => $hasbase2 ? filemtime($base2File) : 0,
-      'csrf1'            => $hasbase1 ? Session::getNewCSRFToken() : '',
-      'csrf2'            => $hasbase2 ? Session::getNewCSRFToken() : '',
+      'csrf1'            => $hasbase1 ? self::csrfToken() : '',
+      'csrf2'            => $hasbase2 ? self::csrfToken() : '',
 
       // Position editor
       'fields_b1'        => $formatFields($_fieldsB1, 'b1', $_c),

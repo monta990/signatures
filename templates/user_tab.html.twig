@@ -73,7 +73,7 @@
       </button>
 
       <form method="post" action="{{ send_url }}" id="form-send">
-        <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">
+        {% if csrf_token is not empty %}<input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">{% endif %}
         <input type="hidden" name="userid" value="{{ user_id }}">
         <input type="hidden" name="include_qr" id="qr_send" value="{{ has_mobile ? '1' : '' }}">
         <button type="submit" class="btn btn-primary"

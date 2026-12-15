@@ -426,7 +426,9 @@
          const f = document.createElement('form');
          f.method = 'post'; f.action = btn.dataset.sigPostUrl;
          const addHidden = (n, v) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; f.appendChild(i); };
-         addHidden('_glpi_csrf_token', btn.dataset.sigPostCsrf);
+         if (btn.dataset.sigPostCsrf) {
+            addHidden('_glpi_csrf_token', btn.dataset.sigPostCsrf);
+         }
          addHidden(btn.dataset.sigPostField, btn.dataset.sigPostValue);
          document.body.appendChild(f); f.submit();
       });
