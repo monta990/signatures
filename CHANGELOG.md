@@ -1,5 +1,14 @@
 # Changelog — Email Signatures
 
+## Unreleased
+
+### Fixed
+
+- Restore GLPI 12 configuration-page compatibility by avoiding legacy CSRF token generation on GLPI 12+, while retaining tokens for GLPI 11.
+- Apply version-aware token handling to user signature sends, configuration saves, template deletion, font deletion and test emails.
+- Keep authentication and permission checks on POST actions; GLPI 12+ uses framework-managed CSRF protection rather than legacy form token fields.
+
+
 ## [1.8.4] — 2026-12-08
 
 ### Security and compatibility

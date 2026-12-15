@@ -186,7 +186,7 @@
 <form method="post" action="{{ self }}" enctype="multipart/form-data">
   <input type="hidden" name="active_tab" id="active_tab_input" value="{{ active_tab }}">
     <input type="hidden" name="positions_dirty" id="positions_dirty" value="0">
-  <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">
+  {% if csrf_token is not empty %}<input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">{% endif %}
   <input type="hidden" name="save" value="1">
 
   <div class="card mt-2 rounded-0">
@@ -735,7 +735,7 @@
 
 {# Hidden test-mail form — outside main form (prevents nested form, uses HTML5 form= attr) #}
 <form id="sig-test-mail-form" method="post" action="{{ test_url }}" style="display:none;">
-  <input type="hidden" name="_glpi_csrf_token" value="{{ test_csrf_token }}">
+  {% if test_csrf_token is not empty %}<input type="hidden" name="_glpi_csrf_token" value="{{ test_csrf_token }}">{% endif %}
   <input type="hidden" name="is_test" value="1">
 </form>
 

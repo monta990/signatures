@@ -81,7 +81,7 @@ class UserTab extends CommonGLPI {
             'has_email'      => $hasEmail,
             'download_url'   => $downloadUrl,
             'send_url'       => $sendUrl,
-            'csrf_token'     => Session::getNewCSRFToken(),
+            'csrf_token'     => version_compare(GLPI_VERSION, '12.0.0', '<') ? Session::getNewCSRFToken() : '',
             'plugin_web_dir' => $pluginBase,
             'cfg_json'       => json_encode([
                'hasMobile' => $hasMobile,
