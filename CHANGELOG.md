@@ -1,13 +1,19 @@
 # Changelog — Email Signatures
 
-## Unreleased
+All notable changes to this project are documented in this file.
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+Versioning follows [Semantic Versioning](https://semver.org/).
+
+
+## [1.8.5] — 2026-12-15
 
 ### Fixed
 
-- Restore GLPI 12 configuration-page compatibility by avoiding legacy CSRF token generation on GLPI 12+, while retaining tokens for GLPI 11.
+- Restore GLPI 13 configuration-page compatibility by avoiding legacy CSRF token generation on GLPI 12+, while retaining tokens for GLPI 11.
 - Apply version-aware token handling to user signature sends, configuration saves, template deletion, font deletion and test emails.
 - Keep authentication and permission checks on POST actions; GLPI 12+ uses framework-managed CSRF protection rather than legacy form token fields.
 
+---
 
 ## [1.8.4] — 2026-12-08
 
@@ -23,13 +29,6 @@
 ### Validation
 
 - Add automated CSP source scanning and regression tests for CSP declarations, event-handler removal, country-code normalization, update-check opt-out and failed-check backoff.
-
----
-
-
-All notable changes to this project are documented in this file.
-Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
