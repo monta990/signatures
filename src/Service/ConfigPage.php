@@ -11,22 +11,13 @@ use Entity;
 use User;
 use Config as GLPIConfig;
 use Session;
+use GlpiPlugin\\Signatures\\Service\\CsrfToken;
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ConfigPage
 {
-   /**
-    * GLPI 11 requires the legacy form token. GLPI 12+ handles CSRF in the framework.
-    */
-   private static function csrfToken(): string
-   {
-      return version_compare(GLPI_VERSION, '12.0.0', '<')
-         ? Session::getNewCSRFToken()
-         : '';
-   }
-
    /**
     * Normalize the WhatsApp country calling code independently of browser behavior.
     * The five-digit cap matches the configuration field and prevents oversized values.
@@ -338,7 +329,7 @@ if (!$_mailOk) {
 } else {
    $_btnTooltip = __('Send a test email to your registered GLPI address', 'signatures');
 }
-$_testCsrfToken = self::csrfToken();
+$_testCsrfToken = CsrfToken::get();
 
 // Position editor: admin user data for sample text
 $_adminId   = (int)Session::getLoginUserID();
