@@ -7,6 +7,7 @@ use CommonGLPI;
 use User;
 use Html;
 use Session;
+use GlpiPlugin\\Signatures\\Service\\CsrfToken;
 
 class UserTab extends CommonGLPI {
 
@@ -81,7 +82,7 @@ class UserTab extends CommonGLPI {
             'has_email'      => $hasEmail,
             'download_url'   => $downloadUrl,
             'send_url'       => $sendUrl,
-            'csrf_token'     => version_compare(GLPI_VERSION, '12.0.0', '<') ? Session::getNewCSRFToken() : '',
+            'csrf_token'     => CsrfToken::get(),
             'plugin_web_dir' => $pluginBase,
             'cfg_json'       => json_encode([
                'hasMobile' => $hasMobile,
