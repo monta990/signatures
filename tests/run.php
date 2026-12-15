@@ -17,6 +17,7 @@ if (!function_exists('__')) {
 }
 
 require_once dirname(__DIR__) . '/src/Signature.php';
+require_once dirname(__DIR__) . '/src/Service/CsrfToken.php';
 
 $checks = 0;
 $assert = static function (bool $condition, string $message) use (&$checks): void {
@@ -94,14 +95,35 @@ $assert(
     'Email send route remains authenticated and POST-only'
 );
 $userTabSource = file_get_contents(dirname(__DIR__) . '/src/UserTab.php');
+$legacyTokenProvider = static fn (): string => 'glpi11-test-token';
+$assert(
+    \\GlpiPlugin\\Signatures\\Service\\CsrfToken::forVersion('11.0.0', $legacyTokenProvider) === 'glpi11-test-token',
+    'GLPI 11 receives the legacy CSRF token from the provider'
+);
+$assert(
+    \\GlpiPlugin\\Signatures\\Service\\CsrfToken::forVersion(
+        '12.0.0',
+        static function (): string {
+            throw new RuntimeException('Legacy CSRF API must not be called on GLPI 12');
+        }
+    ) === '',
+    'GLPI 12 never invokes the legacy CSRF token provider'
+);
+$assert(
+    \\GlpiPlugin\\Signatures\\Service\\CsrfToken::forVersion(
+        '13.0.0',
+        static function (): string {
+            throw new RuntimeException('Legacy CSRF API must not be called on GLPI 13');
+        }
+    ) === '',
+    'GLPI 13 never invokes the removed legacy CSRF token provider'
+);
 $assert(
     is_string($configSource)
-        && substr_count($configSource, 'Session::getNewCSRFToken()') === 1
-        && str_contains($configSource, "version_compare(GLPI_VERSION, '12.0.0', '<')")
-        && is_string($userTabSource)
-        && substr_count($userTabSource, 'Session::getNewCSRFToken()') === 1
-        && str_contains($userTabSource, "version_compare(GLPI_VERSION, '12.0.0', '<')"),
-    'Both PHP renderers guard the sole legacy CSRF call behind the GLPI 11 version check'
+        && str_contains($configSource, 'CsrfToken::get()')
+        && is_string($userTabSource = file_get_contents(dirname(__DIR__) . '/src/UserTab.php'))
+        && str_contains($userTabSource, 'CsrfToken::get()'),
+    'Both configuration and user-tab renderers use the tested version-aware CSRF provider'
 );
 $assert(
     is_string($userTemplate)
