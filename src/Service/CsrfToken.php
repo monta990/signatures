@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace GlpiPlugin\Signatures\Service;
@@ -16,8 +17,8 @@ final class CsrfToken
    /**
     * Resolve the legacy token using an injectable provider for regression tests.
     *
-    * @param string   $glpiVersion      Installed GLPI version.
-    * @param callable $legacyTokenProvider Legacy token provider.
+    * @param string   $glpiVersion          Installed GLPI version.
+    * @param callable $legacyTokenProvider  Legacy token provider.
     */
    public static function forVersion(string $glpiVersion, callable $legacyTokenProvider): string
    {
