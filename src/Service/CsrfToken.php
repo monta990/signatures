@@ -14,23 +14,23 @@ use Session;
  */
 final class CsrfToken
 {
-   /**
-    * Resolve the legacy token using an injectable provider for regression tests.
-    *
-    * @param string   $glpiVersion          Installed GLPI version.
-    * @param callable $legacyTokenProvider  Legacy token provider.
-    */
-   public static function forVersion(string $glpiVersion, callable $legacyTokenProvider): string
-   {
-      if (version_compare($glpiVersion, '12.0.0', '>=')) {
-         return '';
-      }
+    /**
+     * Resolve the legacy token using an injectable provider for regression tests.
+     *
+     * @param string   $glpiVersion          Installed GLPI version.
+     * @param callable $legacyTokenProvider  Legacy token provider.
+     */
+    public static function forVersion(string $glpiVersion, callable $legacyTokenProvider): string
+    {
+        if (version_compare($glpiVersion, '12.0.0', '>=')) {
+            return '';
+        }
 
-      return (string)$legacyTokenProvider();
-   }
+        return (string) $legacyTokenProvider();
+    }
 
-   public static function get(): string
-   {
-      return self::forVersion(GLPI_VERSION, static fn (): string => Session::getNewCSRFToken());
-   }
+    public static function get(): string
+    {
+        return self::forVersion(GLPI_VERSION, static fn(): string => Session::getNewCSRFToken());
+    }
 }
