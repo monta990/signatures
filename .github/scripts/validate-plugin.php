@@ -86,9 +86,9 @@ if (preg_match("/define\\('PLUGIN_SIGNATURES_MIN_GLPI',\\s*'([^']+)'\\)/", $setu
 }
 
 if (preg_match("/define\\('PLUGIN_SIGNATURES_MAX_GLPI',\\s*'([^']+)'\\)/", $setup, $maxGlpiMatch) !== 1
-    || $maxGlpiMatch[1] !== '12.99'
+    || $maxGlpiMatch[1] !== '13.99'
 ) {
-    $errors[] = 'The declared maximum GLPI version must remain 12.99.';
+    $errors[] = 'The declared maximum GLPI version must remain 13.99.';
 }
 
 if (!str_contains($setup, "'minphpversion' => '8.2'")) {
